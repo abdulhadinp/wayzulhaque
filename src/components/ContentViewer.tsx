@@ -63,7 +63,7 @@ export default function ContentViewer({
     getSignedUrl()
   }, [filePath, type, externalUrl, onClose])
 
-  // Prevent keyboard shortcuts while viewer is open
+  // Prevent keyboard shortcuts and capture events while viewer is open
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -72,10 +72,41 @@ export default function ContentViewer({
       if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 's')) {
         e.preventDefault()
       }
+      if (e.key === 'PrintScreen') {
+        e.preventDefault()
+        alert('Screenshots and Printing are disabled for this material.')
+      }
     }
+
+    const handleContextMenu = (e: MouseEvent) => {
+      if (!allowDownload) {
+        e.preventDefault()
+      }
+    }
+
+    const handleBlur = () => {
+      if (!allowDownload) {
+        document.body.classList.add('viewer-blurred')
+      }
+    }
+
+    const handleFocus = () => {
+      document.body.classList.remove('viewer-blurred')
+    }
+
     document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [onClose])
+    document.addEventListener('contextmenu', handleContextMenu)
+    window.addEventListener('blur', handleBlur)
+    window.addEventListener('focus', handleFocus)
+
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      document.removeEventListener('contextmenu', handleContextMenu)
+      window.removeEventListener('blur', handleBlur)
+      window.removeEventListener('focus', handleFocus)
+      document.body.classList.remove('viewer-blurred')
+    }
+  }, [onClose, allowDownload])
 
   if (type === 'link') return null
 
@@ -100,7 +131,7 @@ export default function ContentViewer({
           </button>
         </div>
       </div>
-      <div className="viewer-body">
+      <div className={`viewer-body viewer-blur-on-inactive ${!allowDownload ? 'viewer-protected' : ''}`}>
         {loading ? (
           <div className="loading-screen">
             <div className="spinner spinner-lg"></div>
@@ -113,6 +144,7 @@ export default function ContentViewer({
                 src={`${fileUrl}#toolbar=0&navpanes=0&scrollbar=1`}
                 title={title}
                 style={{ width: '100%', height: '100%' }}
+                className={!allowDownload ? 'viewer-protected' : ''}
               />
             )}
             {type === 'image' && (
@@ -121,6 +153,7 @@ export default function ContentViewer({
                 alt={title}
                 draggable={false}
                 onContextMenu={(e) => e.preventDefault()}
+                className={!allowDownload ? 'viewer-protected' : ''}
               />
             )}
           </>

@@ -8,16 +8,24 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  async function handleSubmit(formData: FormData) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
     setLoading(true)
     setError(null)
 
-    const result = await signIn(formData)
-    if (result?.error) {
-      setError(result.error)
-      setLoading(false)
+    const formData = new FormData(e.currentTarget)
+    try {
+      const result = await signIn(formData)
+      if (result?.error) {
+        setError(result.error)
+        setLoading(false)
+      }
+      // If successful, Next.js redirect will throw an error to navigate
+    } catch (err) {
+      // The redirect error from Next.js will be caught here if any, but we don't set loading false
+      // so the spinner stays visible during the transition.
+      throw err;
     }
-    // If successful, signIn will redirect
   }
 
   return (
@@ -37,7 +45,7 @@ export default function LoginPage() {
           </div>
         )}
 
-        <form action={handleSubmit} className="auth-form">
+        <form onSubmit={onSubmit} className="auth-form">
           <div className="form-group">
             <label htmlFor="email" className="form-label">Email Address</label>
             <input

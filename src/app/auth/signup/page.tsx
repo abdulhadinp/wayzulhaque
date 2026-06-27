@@ -9,19 +9,24 @@ export default function SignupPage() {
   const [success, setSuccess] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  async function handleSubmit(formData: FormData) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
     setLoading(true)
     setError(null)
     setSuccess(null)
 
-    const result = await signUp(formData)
-    if (result?.error) {
-      setError(result.error)
+    const formData = new FormData(e.currentTarget)
+    try {
+      const result = await signUp(formData)
+      if (result?.error) {
+        setError(result.error)
+      }
+      if (result?.success) {
+        setSuccess(result.success)
+      }
+    } finally {
+      setLoading(false)
     }
-    if (result?.success) {
-      setSuccess(result.success)
-    }
-    setLoading(false)
   }
 
   return (
@@ -48,7 +53,7 @@ export default function SignupPage() {
         )}
 
         {!success && (
-          <form action={handleSubmit} className="auth-form">
+          <form onSubmit={onSubmit} className="auth-form">
             <div className="form-group">
               <label htmlFor="fullName" className="form-label">Full Name *</label>
               <input
