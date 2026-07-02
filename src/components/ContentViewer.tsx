@@ -140,16 +140,7 @@ export default function ContentViewer({
           </div>
         ) : fileUrl ? (
           <>
-            {type === 'pdf' && (
-              <div style={{ position: 'relative', width: '100%', height: '100%' }}>
-                <iframe
-                  src={`${fileUrl}#toolbar=0&navpanes=0&scrollbar=1`}
-                  title={title}
-                  style={{ width: '100%', height: '100%' }}
-                />
-              </div>
-            )}
-            {(type === 'ppt' || type === 'other') && (
+            {(type === 'pdf' || type === 'ppt' || type === 'other') && (
               <div style={{ position: 'relative', width: '100%', height: '100%' }}>
                 <iframe
                   src={`https://docs.google.com/gview?url=${encodeURIComponent(fileUrl)}&embedded=true`}
