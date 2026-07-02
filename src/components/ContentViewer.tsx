@@ -132,7 +132,7 @@ export default function ContentViewer({
           </button>
         </div>
       </div>
-      <div className={`viewer-body viewer-blur-on-inactive ${!allowDownload ? 'viewer-protected' : ''}`}>
+      <div className="viewer-body viewer-blur-on-inactive">
         {loading ? (
           <div className="loading-screen">
             <div className="spinner spinner-lg"></div>
@@ -146,7 +146,6 @@ export default function ContentViewer({
                   src={`${fileUrl}#toolbar=0&navpanes=0&scrollbar=1`}
                   title={title}
                   style={{ width: '100%', height: '100%' }}
-                  className={!allowDownload ? 'viewer-protected' : ''}
                 />
               </div>
             )}
@@ -156,7 +155,6 @@ export default function ContentViewer({
                   src={`https://docs.google.com/gview?url=${encodeURIComponent(fileUrl)}&embedded=true`}
                   title={title}
                   style={{ width: '100%', height: '100%' }}
-                  className={!allowDownload ? 'viewer-protected' : ''}
                   sandbox={!allowDownload ? "allow-scripts allow-same-origin" : undefined}
                 />
                 {!allowDownload && (
@@ -170,7 +168,6 @@ export default function ContentViewer({
                 alt={title}
                 draggable={false}
                 onContextMenu={(e) => e.preventDefault()}
-                className={!allowDownload ? 'viewer-protected' : ''}
               />
             )}
           </>
