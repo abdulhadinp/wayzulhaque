@@ -102,13 +102,23 @@ export default function PortfolioSettingsPage() {
                           style={{ minHeight: '100px' }}
                         />
                       ) : (
-                        <input
-                          type={section.type}
-                          className="form-input"
-                          value={content[section.key] || ''}
-                          onChange={(e) => setContent({ ...content, [section.key]: e.target.value })}
-                          placeholder={section.placeholder}
-                        />
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                          <input
+                            type={section.type}
+                            className="form-input"
+                            value={content[section.key] || ''}
+                            onChange={(e) => setContent({ ...content, [section.key]: e.target.value })}
+                            placeholder={section.placeholder}
+                          />
+                          {section.type === 'url' && section.key.includes('image') && content[section.key] && (
+                            <img 
+                              src={content[section.key]} 
+                              alt="Preview" 
+                              style={{ width: '80px', height: '80px', objectFit: 'cover', borderRadius: 'var(--radius-md)', marginTop: 'var(--space-2)' }} 
+                              onError={(e) => (e.target as HTMLElement).style.display = 'none'}
+                            />
+                          )}
+                        </div>
                       )}
                     </div>
                     <button

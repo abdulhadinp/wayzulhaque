@@ -37,10 +37,11 @@ export default function ContentViewer({
 
       if (filePath) {
         const supabase = createClient()
-        // URL for viewing
+        // URL for viewing - Short expiry if download is not allowed (60 seconds)
+        const expiryTime = allowDownload ? 3600 : 60
         const { data, error } = await supabase.storage
           .from('materials')
-          .createSignedUrl(filePath, 3600) // 1 hour expiry
+          .createSignedUrl(filePath, expiryTime) 
 
         if (!error && data?.signedUrl) {
           setFileUrl(data.signedUrl)
@@ -139,13 +140,29 @@ export default function ContentViewer({
           </div>
         ) : fileUrl ? (
           <>
-            {(type === 'pdf' || type === 'ppt' || type === 'other') && (
-              <iframe
-                src={`${fileUrl}#toolbar=0&navpanes=0&scrollbar=1`}
-                title={title}
-                style={{ width: '100%', height: '100%' }}
-                className={!allowDownload ? 'viewer-protected' : ''}
-              />
+            {type === 'pdf' && (
+              <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+                <iframe
+                  src={`${fileUrl}#toolbar=0&navpanes=0&scrollbar=1`}
+                  title={title}
+                  style={{ width: '100%', height: '100%' }}
+                  className={!allowDownload ? 'viewer-protected' : ''}
+                />
+              </div>
+            )}
+            {(type === 'ppt' || type === 'other') && (
+              <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+                <iframe
+                  src={`https://docs.google.com/gview?url=${encodeURIComponent(fileUrl)}&embedded=true`}
+                  title={title}
+                  style={{ width: '100%', height: '100%' }}
+                  className={!allowDownload ? 'viewer-protected' : ''}
+                  sandbox={!allowDownload ? "allow-scripts allow-same-origin" : undefined}
+                />
+                {!allowDownload && (
+                  <div className="protected-iframe-overlay" title="Downloading disabled" />
+                )}
+              </div>
             )}
             {type === 'image' && (
               <img

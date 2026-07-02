@@ -23,14 +23,14 @@ export default async function HomePage() {
         <div className="hero-content">
           <div className="hero-text">
             <div className="hero-badge">🧪 +2 Chemistry Education</div>
-            <h1 className="hero-title">
+            <h1 className="hero-title animate-fadeInUp" style={{ animationDelay: '0.1s' }}>
               {content.hero_title || 'Welcome to'}{' '}
               <span className="hero-title-accent">Chemistry World</span>
             </h1>
-            <p className="hero-description">
+            <p className="hero-description animate-fadeInUp" style={{ animationDelay: '0.2s' }}>
               {content.hero_description || 'Dedicated to making Chemistry simple, engaging, and accessible for Class 11 and Class 12 students in Nepal.'}
             </p>
-            <div className="hero-actions">
+            <div className="hero-actions animate-fadeInUp" style={{ animationDelay: '0.3s' }}>
               <Link href="/auth/signup" className="btn btn-primary btn-lg">
                 Get Started →
               </Link>
@@ -71,8 +71,27 @@ export default async function HomePage() {
       <section className="section section-alt" id="about">
         <div className="container">
           <div className="about-grid">
-            <div className="about-image-wrapper">
-              🔬
+            <div className="about-image-wrapper animate-float" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+              {content.about_image ? (
+                <img 
+                  src={content.about_image} 
+                  alt="Teacher Profile" 
+                  className="about-profile-image" 
+                  onError={(e) => {
+                    // Fallback to emoji if image fails to load
+                    (e.target as HTMLElement).style.display = 'none';
+                    const parent = (e.target as HTMLElement).parentElement;
+                    if (parent) {
+                      const fallback = document.createElement('div');
+                      fallback.style.fontSize = '8rem';
+                      fallback.innerText = '🔬';
+                      parent.appendChild(fallback);
+                    }
+                  }}
+                />
+              ) : (
+                <div style={{ fontSize: '8rem' }}>🔬</div>
+              )}
             </div>
             <div className="about-content">
               <div className="section-label">About Me</div>
