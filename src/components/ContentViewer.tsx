@@ -130,6 +130,8 @@ export default function ContentViewer({
 
   if (type === 'link') return null
 
+  const timestamp = new Date().toLocaleString()
+
   return (
     <div className="viewer-overlay" onClick={(e) => {
       if (e.target === e.currentTarget) onClose()
@@ -151,6 +153,14 @@ export default function ContentViewer({
           </button>
         </div>
       </div>
+
+      {/* Persistent identity strip — always visible, always in screenshots */}
+      {!allowDownload && (
+        <div className="viewer-identity-strip">
+          Viewing as: {userName} &nbsp;|&nbsp; {timestamp} &nbsp;|&nbsp; Protected Content — Screenshots are monitored
+        </div>
+      )}
+
       <div className="viewer-body viewer-blur-on-inactive">
         {loading ? (
           <div className="loading-screen">
@@ -187,25 +197,33 @@ export default function ContentViewer({
           </div>
         )}
 
-        {/* Forensic multi-layer watermark for protected content */}
+        {/* Heavy forensic watermark for protected content */}
         {!allowDownload && (
           <div className="viewer-watermark">
             <div className="watermark-layer watermark-layer-1">
-              {Array.from({ length: 8 }).map((_, i) => (
+              {Array.from({ length: 12 }).map((_, i) => (
+                <div key={i} className="watermark-row">
+                  {userName} &bull; {userName} &bull; {userName} &bull; {userName} &bull; {userName} &bull; {userName}
+                </div>
+              ))}
+            </div>
+            <div className="watermark-layer watermark-layer-2">
+              {Array.from({ length: 12 }).map((_, i) => (
                 <div key={i} className="watermark-row">
                   {userName} &bull; {userName} &bull; {userName} &bull; {userName} &bull; {userName}
                 </div>
               ))}
             </div>
-            <div className="watermark-layer watermark-layer-2">
-              {Array.from({ length: 8 }).map((_, i) => (
+            <div className="watermark-layer watermark-layer-3">
+              {Array.from({ length: 10 }).map((_, i) => (
                 <div key={i} className="watermark-row">
                   {userName} &bull; {userName} &bull; {userName} &bull; {userName}
                 </div>
               ))}
             </div>
             <div className="watermark-layer-center">
-              {userName}
+              <div>{userName}</div>
+              <div className="watermark-center-sub">{timestamp}</div>
             </div>
           </div>
         )}
@@ -219,6 +237,13 @@ export default function ContentViewer({
           </div>
         )}
       </div>
+
+      {/* Bottom identity strip */}
+      {!allowDownload && (
+        <div className="viewer-identity-strip viewer-identity-strip-bottom">
+          {userName} &nbsp;|&nbsp; Download Disabled &nbsp;|&nbsp; All activity is logged
+        </div>
+      )}
     </div>
   )
 }

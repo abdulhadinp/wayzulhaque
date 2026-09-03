@@ -1838,6 +1838,26 @@ h1, h2, h3, h4, h5, h6 {
   height: 100%;
 }
 
+/* Identity strips — persistent bars at top/bottom of viewer with student name */
+.viewer-identity-strip {
+  background: rgba(220, 38, 38, 0.85);
+  color: white;
+  text-align: center;
+  padding: 6px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  user-select: none;
+  -webkit-user-select: none;
+  z-index: 20;
+  flex-shrink: 0;
+}
+
+.viewer-identity-strip-bottom {
+  background: rgba(220, 38, 38, 0.75);
+}
+
+/* Watermark layer base */
 .watermark-layer {
   position: absolute;
   inset: -50%;
@@ -1846,7 +1866,7 @@ h1, h2, h3, h4, h5, h6 {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 80px;
+  gap: 48px;
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
@@ -1854,34 +1874,64 @@ h1, h2, h3, h4, h5, h6 {
 
 .watermark-row {
   white-space: nowrap;
-  font-size: var(--text-lg);
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.05em;
 }
 
+/* Layer 1: large diagonal text — clearly visible */
 .watermark-layer-1 {
-  transform: rotate(-30deg);
-  color: rgba(26, 145, 214, 0.06);
+  transform: rotate(-25deg);
+  color: rgba(26, 145, 214, 0.13);
 }
 
+.watermark-layer-1 .watermark-row {
+  font-size: var(--text-xl);
+}
+
+/* Layer 2: opposite diagonal — different color */
 .watermark-layer-2 {
-  transform: rotate(30deg);
-  color: rgba(239, 68, 68, 0.04);
+  transform: rotate(25deg);
+  color: rgba(220, 38, 38, 0.09);
 }
 
+.watermark-layer-2 .watermark-row {
+  font-size: var(--text-lg);
+}
+
+/* Layer 3: horizontal dense fill */
+.watermark-layer-3 {
+  transform: rotate(0deg);
+  color: rgba(0, 0, 0, 0.06);
+  gap: 60px;
+}
+
+.watermark-layer-3 .watermark-row {
+  font-size: var(--text-base);
+}
+
+/* Center prominent watermark */
 .watermark-layer-center {
   position: absolute;
   inset: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-size: var(--text-3xl);
+  font-size: 3rem;
   font-weight: 900;
-  color: rgba(26, 145, 214, 0.07);
+  color: rgba(220, 38, 38, 0.12);
   text-align: center;
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+  text-shadow: 0 0 30px rgba(220, 38, 38, 0.05);
+}
+
+.watermark-center-sub {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  margin-top: 8px;
+  color: rgba(26, 145, 214, 0.15);
 }
 
 
