@@ -42,7 +42,10 @@ export default function PortfolioSettingsPage() {
   }, [])
 
   useEffect(() => {
-    fetchContent()
+    const load = async () => {
+      await fetchContent()
+    }
+    load()
   }, [fetchContent])
 
   async function handleSave(section: string) {

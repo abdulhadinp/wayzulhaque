@@ -4,25 +4,20 @@ import { useEffect } from 'react'
 
 export default function ProtectedContent({ children }: { children: React.ReactNode }) {
   useEffect(() => {
-    // Disable right-click context menu
     const handleContextMenu = (e: MouseEvent) => {
       e.preventDefault()
       return false
     }
 
-    // Disable keyboard shortcuts for print, save, copy
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ctrl+P or Cmd+P (Print)
       if ((e.ctrlKey || e.metaKey) && e.key === 'p') {
         e.preventDefault()
         return false
       }
-      // Ctrl+S or Cmd+S (Save)
       if ((e.ctrlKey || e.metaKey) && e.key === 's') {
         e.preventDefault()
         return false
       }
-      // Ctrl+C or Cmd+C (Copy) on protected content
       if ((e.ctrlKey || e.metaKey) && e.key === 'c') {
         const selection = window.getSelection()
         if (selection && selection.toString().length > 0) {
@@ -30,30 +25,45 @@ export default function ProtectedContent({ children }: { children: React.ReactNo
           return false
         }
       }
-      // PrintScreen
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault()
+        return false
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'c' || e.key === 'C')) {
+        e.preventDefault()
+        return false
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === 'u') {
+        e.preventDefault()
+        return false
+      }
       if (e.key === 'PrintScreen') {
         e.preventDefault()
         return false
       }
-      // F12 (DevTools)
       if (e.key === 'F12') {
         e.preventDefault()
         return false
       }
-      // Ctrl+Shift+I or Cmd+Opt+I (DevTools)
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'I') {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'i' || e.key === 'I')) {
         e.preventDefault()
         return false
       }
     }
 
-    // Disable drag
     const handleDragStart = (e: DragEvent) => {
       e.preventDefault()
       return false
     }
 
-    // Console warning
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        document.body.classList.add('viewer-blurred')
+      } else {
+        document.body.classList.remove('viewer-blurred')
+      }
+    }
+
     console.log(
       '%c⚠️ Content Protection Active',
       'color: red; font-size: 20px; font-weight: bold;'
@@ -66,11 +76,14 @@ export default function ProtectedContent({ children }: { children: React.ReactNo
     document.addEventListener('contextmenu', handleContextMenu)
     document.addEventListener('keydown', handleKeyDown)
     document.addEventListener('dragstart', handleDragStart)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
 
     return () => {
       document.removeEventListener('contextmenu', handleContextMenu)
       document.removeEventListener('keydown', handleKeyDown)
       document.removeEventListener('dragstart', handleDragStart)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      document.body.classList.remove('viewer-blurred')
     }
   }, [])
 

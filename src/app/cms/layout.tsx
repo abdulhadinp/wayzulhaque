@@ -23,12 +23,15 @@ export default function CmsLayout({ children }: { children: React.ReactNode }) {
   }, [])
 
   useEffect(() => {
-    fetchPendingCount()
+    const load = async () => {
+      await fetchPendingCount()
+    }
+    load()
   }, [fetchPendingCount])
 
   // Close sidebar on route change (mobile)
   useEffect(() => {
-    setSidebarOpen(false)
+    setTimeout(() => setSidebarOpen(false), 0)
   }, [pathname])
 
   type NavItem = {
@@ -56,6 +59,16 @@ export default function CmsLayout({ children }: { children: React.ReactNode }) {
     { section: 'Content', items: [
       { href: '/cms/materials', label: 'Materials', icon: '📁' },
       { href: '/cms/groups', label: 'Groups', icon: '👥' },
+    ]},
+    { section: 'Academics', items: [
+      { href: '/cms/attendance', label: 'Attendance', icon: '📋' },
+      { href: '/cms/marks', label: 'NEB Marks', icon: '📝' },
+      { href: '/cms/notices', label: 'Notices', icon: '📢' },
+    ]},
+    { section: 'Administration', items: [
+      { href: '/cms/billing', label: 'IRD Billing', icon: '💵' },
+      { href: '/cms/certificates', label: 'Certificates', icon: '🎓' },
+      { href: '/cms/hr', label: 'HR & Payroll', icon: '🧑‍🏫' },
     ]},
     { section: 'Settings', items: [
       { href: '/cms/portfolio', label: 'Portfolio Settings', icon: '🌐' },

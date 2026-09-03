@@ -3,6 +3,26 @@
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 
+function getContentType(fileName: string): string {
+  const ext = fileName.split('.').pop()?.toLowerCase()
+  const mimeTypes: Record<string, string> = {
+    pdf: 'application/pdf',
+    ppt: 'application/vnd.ms-powerpoint',
+    pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xls: 'application/vnd.ms-excel',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    png: 'image/png',
+    gif: 'image/gif',
+    webp: 'image/webp',
+    svg: 'image/svg+xml',
+  }
+  return mimeTypes[ext || ''] || 'application/octet-stream'
+}
+
 export async function uploadMaterial(formData: FormData) {
   const supabase = await createClient()
 
@@ -35,6 +55,7 @@ export async function uploadMaterial(formData: FormData) {
       .upload(filePath, file, {
         cacheControl: '3600',
         upsert: false,
+        contentType: getContentType(file.name),
       })
 
     if (uploadError) {
@@ -93,7 +114,7 @@ export async function updateMaterial(materialId: string, formData: FormData) {
 
   if (!title) return { error: 'Title is required.' }
 
-  const updates: any = {
+  const updates: Record<string, unknown> = {
     title,
     description: description || null,
     type: type || 'other',
@@ -109,7 +130,11 @@ export async function updateMaterial(materialId: string, formData: FormData) {
 
     const { error: uploadError } = await supabase.storage
       .from('materials')
-      .upload(filePath, file, { cacheControl: '3600', upsert: false })
+      .upload(filePath, file, {
+        cacheControl: '3600',
+        upsert: false,
+        contentType: getContentType(file.name),
+      })
 
     if (uploadError) return { error: `Upload failed: ${uploadError.message}` }
     

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { formatDateBS } from '@/lib/date-utils'
 import { approveStudent } from '@/app/actions/students'
 
 interface Student {
@@ -32,7 +33,10 @@ export default function BlockedStudentsPage() {
   }, [])
 
   useEffect(() => {
-    fetchStudents()
+    const load = async () => {
+      await fetchStudents()
+    }
+    load()
   }, [fetchStudents])
 
   async function handleUnblock(studentId: string) {
@@ -43,11 +47,7 @@ export default function BlockedStudentsPage() {
   }
 
   function formatDate(dateStr: string) {
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    })
+    return formatDateBS(dateStr)
   }
 
   if (loading) {

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { formatDateBS } from '@/lib/date-utils'
 import { approveStudent, blockStudent } from '@/app/actions/students'
 
 interface Student {
@@ -31,7 +32,10 @@ export default function PendingStudentsPage() {
   }, [])
 
   useEffect(() => {
-    fetchStudents()
+    const load = async () => {
+      await fetchStudents()
+    }
+    load()
   }, [fetchStudents])
 
   async function handleApprove(studentId: string) {
@@ -49,13 +53,7 @@ export default function PendingStudentsPage() {
   }
 
   function formatDate(dateStr: string) {
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
+    return formatDateBS(dateStr)
   }
 
   if (loading) {

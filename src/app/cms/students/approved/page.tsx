@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { formatDateBS } from '@/lib/date-utils'
 import { blockStudent, assignStudentToGroup, removeStudentFromGroup } from '@/app/actions/students'
 
 interface GroupMembership {
@@ -49,7 +50,10 @@ export default function ApprovedStudentsPage() {
   }, [])
 
   useEffect(() => {
-    fetchData()
+    const load = async () => {
+      await fetchData()
+    }
+    load()
   }, [fetchData])
 
   async function handleBlock(studentId: string) {
@@ -75,11 +79,7 @@ export default function ApprovedStudentsPage() {
   }
 
   function formatDate(dateStr: string) {
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    })
+    return formatDateBS(dateStr)
   }
 
   if (loading) {

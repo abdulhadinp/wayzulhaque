@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { formatDateBS } from '@/lib/date-utils'
 import { uploadMaterial, updateMaterial, deleteMaterial, updateMaterialAccess } from '@/app/actions/materials'
 
 interface MaterialAccess {
@@ -47,6 +48,7 @@ export default function MaterialsPage() {
   const [editingMaterial, setEditingMaterial] = useState<Material | null>(null)
   const [editAccessMaterial, setEditAccessMaterial] = useState<Material | null>(null)
   const [editGroups, setEditGroups] = useState<string[]>([])
+  const [uploadError, setUploadError] = useState<string | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
 
   const fetchData = useCallback(async () => {
@@ -66,28 +68,37 @@ export default function MaterialsPage() {
   }, [])
 
   useEffect(() => {
-    fetchData()
+    const load = async () => {
+      await fetchData()
+    }
+    load()
   }, [fetchData])
 
   async function handleUpload(formData: FormData) {
     setUploading(true)
+    setUploadError(null)
     selectedGroups.forEach((gid) => formData.append('groupIds', gid))
 
-    let result
-    if (editingMaterial) {
-      result = await updateMaterial(editingMaterial.id, formData)
-    } else {
-      result = await uploadMaterial(formData)
-    }
+    try {
+      let result
+      if (editingMaterial) {
+        result = await updateMaterial(editingMaterial.id, formData)
+      } else {
+        result = await uploadMaterial(formData)
+      }
 
-    if (result?.error) {
-      alert(result.error)
-    } else {
-      setShowUploadForm(false)
-      setEditingMaterial(null)
-      setSelectedGroups([])
-      formRef.current?.reset()
-      await fetchData()
+      if (result?.error) {
+        setUploadError(result.error)
+      } else {
+        setShowUploadForm(false)
+        setEditingMaterial(null)
+        setSelectedGroups([])
+        setUploadError(null)
+        formRef.current?.reset()
+        await fetchData()
+      }
+    } catch {
+      setUploadError('Upload failed. The file may be too large or there was a network error. Please try again.')
     }
     setUploading(false)
   }
@@ -108,22 +119,30 @@ export default function MaterialsPage() {
 
   async function handleDelete(materialId: string) {
     if (!confirm('Are you sure you want to delete this material?')) return
-    const result = await deleteMaterial(materialId)
-    if (result?.error) {
-      alert(result.error)
-    } else {
-      setMaterials((prev) => prev.filter((m) => m.id !== materialId))
+    try {
+      const result = await deleteMaterial(materialId)
+      if (result?.error) {
+        setUploadError(result.error)
+      } else {
+        setMaterials((prev) => prev.filter((m) => m.id !== materialId))
+      }
+    } catch {
+      setUploadError('Failed to delete material. Please try again.')
     }
   }
 
   async function handleUpdateAccess() {
     if (!editAccessMaterial) return
-    const result = await updateMaterialAccess(editAccessMaterial.id, editGroups)
-    if (result?.error) {
-      alert(result.error)
-    } else {
-      setEditAccessMaterial(null)
-      await fetchData()
+    try {
+      const result = await updateMaterialAccess(editAccessMaterial.id, editGroups)
+      if (result?.error) {
+        setUploadError(result.error)
+      } else {
+        setEditAccessMaterial(null)
+        await fetchData()
+      }
+    } catch {
+      setUploadError('Failed to update access. Please try again.')
     }
   }
 
@@ -135,17 +154,14 @@ export default function MaterialsPage() {
   }
 
   function formatDate(dateStr: string) {
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    })
+    return formatDateBS(dateStr)
   }
 
   function detectFileType(fileName: string): string {
     const ext = fileName.split('.').pop()?.toLowerCase()
     if (ext === 'pdf') return 'pdf'
     if (['ppt', 'pptx'].includes(ext || '')) return 'ppt'
+    if (['doc', 'docx', 'xls', 'xlsx'].includes(ext || '')) return 'other'
     if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext || '')) return 'image'
     return 'other'
   }
@@ -215,18 +231,24 @@ export default function MaterialsPage() {
                   name="file"
                   type="file"
                   className="form-input"
-                  accept=".pdf,.ppt,.pptx,.doc,.docx,.jpg,.jpeg,.png,.gif,.webp"
+                  accept=".pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.gif,.webp"
                   required={!editingMaterial}
                   onChange={(e) => {
                     const file = e.target.files?.[0]
                     if (file) {
+                      if (file.size > 50 * 1024 * 1024) {
+                        setUploadError('File is too large. Maximum size is 50MB.')
+                        e.target.value = ''
+                        return
+                      }
+                      setUploadError(null)
                       const type = detectFileType(file.name)
                       const typeInput = document.getElementById('type') as HTMLSelectElement
                       if (typeInput) typeInput.value = type
                     }
                   }}
                 />
-                <span className="form-hint">Accepted: PDF, PPT/PPTX, DOC/DOCX, JPG, PNG, GIF, WEBP {editingMaterial && "(Leave blank to keep existing file)"}</span>
+                <span className="form-hint">Accepted: PDF, PPT/PPTX, DOC/DOCX, XLS/XLSX, JPG, PNG, GIF, WEBP (max 50MB) {editingMaterial && "(Leave blank to keep existing file)"}</span>
               </div>
             ) : (
               <div className="form-group">
@@ -299,6 +321,10 @@ export default function MaterialsPage() {
               </div>
               <span className="form-hint">Select which groups can access this material</span>
             </div>
+
+            {uploadError && (
+              <div className="auth-message auth-message-error" style={{ marginBottom: 'var(--space-4)' }}>{uploadError}</div>
+            )}
 
             <button type="submit" className="btn btn-primary" disabled={uploading}>
               {uploading ? (

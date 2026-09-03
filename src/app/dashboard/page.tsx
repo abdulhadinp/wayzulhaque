@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { formatDateBS } from '@/lib/date-utils'
 import ContentViewer from '@/components/ContentViewer'
 
 interface Material {
@@ -43,16 +44,22 @@ const TYPE_CLASSES: Record<string, string> = {
 
 export default function DashboardPage() {
   const [materials, setMaterials] = useState<Material[]>([])
+  const [notices, setNotices] = useState<any[]>([])
+  const [attendance, setAttendance] = useState<any[]>([])
+  const [examResults, setExamResults] = useState<any[]>([])
+  
   const [userGroups, setUserGroups] = useState<UserGroup[]>([])
   const [userName, setUserName] = useState('')
-  const [activeFilter, setActiveFilter] = useState('all')
+  
+  const [mainTab, setMainTab] = useState<'materials' | 'notices' | 'attendance' | 'exams'>('materials')
+  const [activeFilter, setActiveFilter] = useState('all') // For materials
+  
   const [loading, setLoading] = useState(true)
   const [viewingMaterial, setViewingMaterial] = useState<Material | null>(null)
 
   const fetchData = useCallback(async () => {
     const supabase = createClient()
 
-    // Get user info
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
 
@@ -64,57 +71,75 @@ export default function DashboardPage() {
 
     setUserName(profile?.full_name || 'Student')
 
-    // Get user's groups
     const { data: groups } = await supabase
       .from('group_members')
       .select('group_id, groups(id, name)')
       .eq('user_id', user.id)
 
-    setUserGroups((groups as any) || [])
+    const uGroups = (groups as unknown as UserGroup[]) || []
+    setUserGroups(uGroups)
 
-    // Get materials accessible to the user (RLS handles filtering)
+    const groupIds = uGroups.map(g => g.group_id)
+
+    // Materials
     const { data: mats } = await supabase
       .from('materials')
-      .select(`
-        *,
-        material_access(group_id, groups(id, name))
-      `)
+      .select(`*, material_access(group_id, groups(id, name))`)
+      .order('created_at', { ascending: false })
+
+    // Notices
+    let noticesQuery = supabase.from('notices').select('*, groups(name)').order('created_at', { ascending: false })
+    if (groupIds.length > 0) {
+      noticesQuery = noticesQuery.or(`group_id.in.(${groupIds.join(',')}),group_id.is.null`)
+    } else {
+      noticesQuery = noticesQuery.is('group_id', null)
+    }
+    const { data: nots } = await noticesQuery
+
+    // Attendance
+    const { data: att } = await supabase
+      .from('attendance')
+      .select('*, groups(name)')
+      .eq('student_id', user.id)
+      .order('date', { ascending: false })
+
+    // Exams
+    const { data: exms } = await supabase
+      .from('exam_results')
+      .select('*, exams(name, exam_date, groups(name))')
+      .eq('student_id', user.id)
       .order('created_at', { ascending: false })
 
     setMaterials(mats || [])
+    setNotices(nots || [])
+    setAttendance(att || [])
+    setExamResults(exms || [])
     setLoading(false)
   }, [])
 
   useEffect(() => {
-    fetchData()
+    const load = async () => {
+      await fetchData()
+    }
+    load()
   }, [fetchData])
 
-  // Get unique group names for filter tabs
   const groupNames = Array.from(
     new Set(userGroups.map((g) => g.groups?.name).filter(Boolean))
   ) as string[]
 
-  // Filter materials by selected group
   const filteredMaterials = activeFilter === 'all'
     ? materials
     : materials.filter((m) =>
         m.material_access?.some((a) => a.groups?.name === activeFilter)
       )
 
-  function formatDate(dateStr: string) {
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-    })
-  }
-
   if (loading) {
     return (
       <div className="dashboard-content">
         <div className="loading-screen">
           <div className="spinner spinner-lg"></div>
-          <p className="loading-text">Loading your materials...</p>
+          <p className="loading-text">Loading dashboard...</p>
         </div>
       </div>
     )
@@ -124,87 +149,144 @@ export default function DashboardPage() {
     <div className="dashboard-content">
       <div className="dashboard-welcome animate-fadeInUp">
         <h1>Welcome, {userName}! 👋</h1>
-        <p>Access your Chemistry study materials below</p>
+        <p>Access your school portal below</p>
       </div>
 
-      {/* Filter Tabs */}
-      {groupNames.length > 0 && (
-        <div className="filter-tabs animate-fadeInUp">
-          <button
-            className={`filter-tab ${activeFilter === 'all' ? 'active' : ''}`}
-            onClick={() => setActiveFilter('all')}
-          >
-            All Materials
-          </button>
-          {groupNames.map((name) => (
-            <button
-              key={name}
-              className={`filter-tab ${activeFilter === name ? 'active' : ''}`}
-              onClick={() => setActiveFilter(name)}
-            >
-              {name}
-            </button>
-          ))}
+      <div className="filter-tabs animate-fadeInUp" style={{ marginBottom: 'var(--space-6)' }}>
+        <button className={`filter-tab ${mainTab === 'materials' ? 'active' : ''}`} onClick={() => setMainTab('materials')}>📚 Materials</button>
+        <button className={`filter-tab ${mainTab === 'notices' ? 'active' : ''}`} onClick={() => setMainTab('notices')}>📢 Notices</button>
+        <button className={`filter-tab ${mainTab === 'attendance' ? 'active' : ''}`} onClick={() => setMainTab('attendance')}>📋 Attendance</button>
+        <button className={`filter-tab ${mainTab === 'exams' ? 'active' : ''}`} onClick={() => setMainTab('exams')}>📝 Exam Results</button>
+      </div>
+
+      {mainTab === 'materials' && (
+        <div className="animate-fadeInUp">
+          {groupNames.length > 0 && (
+            <div className="filter-tabs" style={{ marginBottom: 'var(--space-6)', gap: 'var(--space-2)' }}>
+              <button className={`filter-tab ${activeFilter === 'all' ? 'active' : ''}`} onClick={() => setActiveFilter('all')}>All Groups</button>
+              {groupNames.map((name) => (
+                <button key={name} className={`filter-tab ${activeFilter === name ? 'active' : ''}`} onClick={() => setActiveFilter(name)}>{name}</button>
+              ))}
+            </div>
+          )}
+
+          {filteredMaterials.length > 0 ? (
+            <div className="materials-grid">
+              {filteredMaterials.map((material) => (
+                <div
+                  key={material.id}
+                  className="material-card animate-fadeInUp"
+                  onClick={() => {
+                    if (material.type === 'link' && material.external_url) {
+                      window.open(material.external_url, '_blank', 'noopener,noreferrer')
+                    } else {
+                      setViewingMaterial(material)
+                    }
+                  }}
+                >
+                  <div className="material-card-header">
+                    <div className={`material-type-icon ${TYPE_CLASSES[material.type] || TYPE_CLASSES.other}`}>
+                      {TYPE_ICONS[material.type] || TYPE_ICONS.other}
+                    </div>
+                    <span className={`badge badge-${material.type}`}>
+                      {material.type.toUpperCase()}
+                    </span>
+                  </div>
+                  <div className="material-card-body">
+                    <div className="material-card-title">{material.title}</div>
+                    {material.description && <div className="material-card-desc">{material.description}</div>}
+                    <div className="material-card-meta">
+                      <span>{formatDateBS(material.created_at)}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="empty-state animate-fadeIn">
+              <div className="empty-state-icon">📚</div>
+              <div className="empty-state-title">No Materials</div>
+              <div className="empty-state-text">Check back later for updates.</div>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Materials Grid */}
-      {filteredMaterials.length > 0 ? (
-        <div className="materials-grid">
-          {filteredMaterials.map((material) => (
-            <div
-              key={material.id}
-              className="material-card animate-fadeInUp"
-              onClick={() => {
-                if (material.type === 'link' && material.external_url) {
-                  window.open(material.external_url, '_blank', 'noopener,noreferrer')
-                } else {
-                  setViewingMaterial(material)
-                }
-              }}
-            >
-              <div className="material-card-header">
-                <div className={`material-type-icon ${TYPE_CLASSES[material.type] || TYPE_CLASSES.other}`}>
-                  {TYPE_ICONS[material.type] || TYPE_ICONS.other}
-                </div>
-                <span className={`badge badge-${material.type}`}>
-                  {material.type.toUpperCase()}
-                </span>
+      {mainTab === 'notices' && (
+        <div className="animate-fadeInUp" style={{ display: 'grid', gap: 'var(--space-4)' }}>
+          {notices.length > 0 ? notices.map(n => (
+            <div key={n.id} className="card card-elevated" style={{ padding: 'var(--space-4)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'var(--space-2)' }}>
+                <h3 style={{ margin: 0 }}>{n.title}</h3>
+                <span className="badge badge-link">{n.group_id ? n.groups?.name : 'Global Notice'}</span>
               </div>
-              <div className="material-card-body">
-                <div className="material-card-title">{material.title}</div>
-                {material.description && (
-                  <div className="material-card-desc">{material.description}</div>
-                )}
-                <div className="material-card-meta">
-                  <span>{formatDate(material.created_at)}</span>
-                  {material.material_access?.length > 0 && (
-                    <div className="group-chips" style={{ gap: '4px' }}>
-                      {material.material_access.map((a) => (
-                        <span key={a.group_id} className="group-chip" style={{ fontSize: '10px', padding: '2px 6px' }}>
-                          {a.groups?.name}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
+              <p style={{ margin: 0, color: 'var(--neutral-600)', whiteSpace: 'pre-wrap' }}>{n.content}</p>
+              <div style={{ fontSize: '12px', color: 'var(--neutral-400)', marginTop: 'var(--space-4)' }}>{formatDateBS(n.created_at)}</div>
             </div>
-          ))}
+          )) : (
+             <div className="empty-state"><div className="empty-state-text">No notices right now.</div></div>
+          )}
         </div>
-      ) : (
-        <div className="empty-state animate-fadeIn">
-          <div className="empty-state-icon">📚</div>
-          <div className="empty-state-title">No Materials Available</div>
-          <div className="empty-state-text">
-            {activeFilter !== 'all'
-              ? `No materials found for "${activeFilter}". Try selecting "All Materials".`
-              : 'Your teacher hasn\'t uploaded any materials for your groups yet. Check back later!'}
+      )}
+
+      {mainTab === 'attendance' && (
+        <div className="card card-elevated animate-fadeInUp">
+          <div className="table-wrapper">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Date (B.S.)</th>
+                  <th>Group</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {attendance.length > 0 ? attendance.map(a => (
+                  <tr key={a.id}>
+                    <td>{formatDateBS(a.date)}</td>
+                    <td>{a.groups?.name}</td>
+                    <td>
+                      <span className={`badge badge-${a.status === 'present' ? 'pdf' : a.status === 'absent' ? 'other' : 'link'}`}>
+                        {a.status.toUpperCase()}
+                      </span>
+                    </td>
+                  </tr>
+                )) : <tr><td colSpan={3} style={{ textAlign: 'center' }}>No attendance records found.</td></tr>}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
 
-      {/* Content Viewer Modal */}
+      {mainTab === 'exams' && (
+        <div className="card card-elevated animate-fadeInUp">
+          <div className="table-wrapper">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Exam</th>
+                  <th>Date (B.S.)</th>
+                  <th>Group</th>
+                  <th>Marks</th>
+                  <th>Remarks</th>
+                </tr>
+              </thead>
+              <tbody>
+                {examResults.length > 0 ? examResults.map(r => (
+                  <tr key={r.id}>
+                    <td><strong>{r.exams?.name}</strong></td>
+                    <td>{formatDateBS(r.exams?.exam_date)}</td>
+                    <td>{r.exams?.groups?.name}</td>
+                    <td><strong>{r.marks_obtained}</strong> / {r.total_marks}</td>
+                    <td>{r.remarks || '-'}</td>
+                  </tr>
+                )) : <tr><td colSpan={5} style={{ textAlign: 'center' }}>No exam results found.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {viewingMaterial && (
         <ContentViewer
           materialId={viewingMaterial.id}

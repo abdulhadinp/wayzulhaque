@@ -4,8 +4,7 @@
    Fully responsive: Desktop, Tablet, Mobile
    ============================================================ */
 
-/* ---- Google Fonts ---- */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap');
+/* Fonts loaded via next/font in layout.tsx */
 
 /* ============================================================
    CSS CUSTOM PROPERTIES (Design Tokens)
@@ -72,8 +71,8 @@
   --info-light: #e8f5fe;
 
   /* Typography */
-  --font-display: 'Outfit', sans-serif;
-  --font-body: 'Inter', sans-serif;
+  --font-display: var(--font-outfit, 'Outfit'), sans-serif;
+  --font-body: var(--font-inter, 'Inter'), sans-serif;
 
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
@@ -1820,9 +1819,6 @@ h1, h2, h3, h4, h5, h6 {
 .viewer-watermark {
   position: absolute;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   pointer-events: none;
   z-index: 10;
   overflow: hidden;
@@ -1834,6 +1830,56 @@ h1, h2, h3, h4, h5, h6 {
   color: rgba(26, 145, 214, 0.08);
   white-space: nowrap;
   transform: rotate(-30deg);
+  user-select: none;
+  -webkit-user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.watermark-layer {
+  position: absolute;
+  inset: -50%;
+  width: 200%;
+  height: 200%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 80px;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.watermark-row {
+  white-space: nowrap;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.watermark-layer-1 {
+  transform: rotate(-30deg);
+  color: rgba(26, 145, 214, 0.06);
+}
+
+.watermark-layer-2 {
+  transform: rotate(30deg);
+  color: rgba(239, 68, 68, 0.04);
+}
+
+.watermark-layer-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-3xl);
+  font-weight: 900;
+  color: rgba(26, 145, 214, 0.07);
+  text-align: center;
+  pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -2126,8 +2172,12 @@ h1, h2, h3, h4, h5, h6 {
 @media print {
   .protected-content,
   .dashboard-layout,
-  .viewer-overlay {
+  .viewer-overlay,
+  .viewer-body,
+  .viewer-protected,
+  .viewer-watermark {
     display: none !important;
+    visibility: hidden !important;
   }
   body::after {
     content: 'Printing is disabled for this content.';

@@ -54,7 +54,10 @@ export default function GroupsPage() {
   }, [])
 
   useEffect(() => {
-    fetchData()
+    const load = async () => {
+      await fetchData()
+    }
+    load()
   }, [fetchData])
 
   async function handleCreate(formData: FormData) {

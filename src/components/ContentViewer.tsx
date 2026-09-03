@@ -37,22 +37,20 @@ export default function ContentViewer({
 
       if (filePath) {
         const supabase = createClient()
-        // URL for viewing - Short expiry if download is not allowed (60 seconds)
         const expiryTime = allowDownload ? 3600 : 60
         const { data, error } = await supabase.storage
           .from('materials')
-          .createSignedUrl(filePath, expiryTime) 
+          .createSignedUrl(filePath, expiryTime)
 
         if (!error && data?.signedUrl) {
           setFileUrl(data.signedUrl)
         }
 
-        // URL for downloading (only if allowed)
         if (allowDownload) {
           const { data: dlData } = await supabase.storage
             .from('materials')
             .createSignedUrl(filePath, 3600, { download: true })
-            
+
           if (dlData?.signedUrl) {
             setDownloadUrl(dlData.signedUrl)
           }
@@ -62,9 +60,8 @@ export default function ContentViewer({
     }
 
     getSignedUrl()
-  }, [filePath, type, externalUrl, onClose])
+  }, [filePath, type, externalUrl, allowDownload, onClose])
 
-  // Prevent keyboard shortcuts and capture events while viewer is open
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -73,9 +70,21 @@ export default function ContentViewer({
       if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 's')) {
         e.preventDefault()
       }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault()
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'i' || e.key === 'I')) {
+        e.preventDefault()
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'c' || e.key === 'C')) {
+        e.preventDefault()
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === 'u') {
+        e.preventDefault()
+      }
       if (e.key === 'PrintScreen') {
         e.preventDefault()
-        alert('Screenshots and Printing are disabled for this material.')
+        alert('Screenshots are disabled for this material. Your activity is being monitored.')
       }
     }
 
@@ -95,16 +104,26 @@ export default function ContentViewer({
       document.body.classList.remove('viewer-blurred')
     }
 
+    const handleVisibilityChange = () => {
+      if (!allowDownload && document.visibilityState === 'hidden') {
+        document.body.classList.add('viewer-blurred')
+      } else if (document.visibilityState === 'visible') {
+        document.body.classList.remove('viewer-blurred')
+      }
+    }
+
     document.addEventListener('keydown', handleKeyDown)
     document.addEventListener('contextmenu', handleContextMenu)
     window.addEventListener('blur', handleBlur)
     window.addEventListener('focus', handleFocus)
+    document.addEventListener('visibilitychange', handleVisibilityChange)
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
       document.removeEventListener('contextmenu', handleContextMenu)
       window.removeEventListener('blur', handleBlur)
       window.removeEventListener('focus', handleFocus)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
       document.body.classList.remove('viewer-blurred')
     }
   }, [onClose, allowDownload])
@@ -119,12 +138,12 @@ export default function ContentViewer({
         <span className="viewer-title">{title}</span>
         <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
           {allowDownload && downloadUrl && (
-            <a 
-              href={downloadUrl} 
+            <a
+              href={downloadUrl}
               className="btn btn-primary btn-sm"
               style={{ padding: '0.25rem 0.75rem', fontSize: 'var(--text-sm)' }}
             >
-              ⬇️ Download
+              Download
             </a>
           )}
           <button className="viewer-close" onClick={onClose} aria-label="Close viewer">
@@ -168,12 +187,37 @@ export default function ContentViewer({
           </div>
         )}
 
-        {/* Watermark overlay */}
-        <div className="viewer-watermark">
-          <div className="viewer-watermark-text">
-            {userName} &bull; {userName} &bull; {userName} &bull; {userName} &bull; {userName}
+        {/* Forensic multi-layer watermark for protected content */}
+        {!allowDownload && (
+          <div className="viewer-watermark">
+            <div className="watermark-layer watermark-layer-1">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="watermark-row">
+                  {userName} &bull; {userName} &bull; {userName} &bull; {userName} &bull; {userName}
+                </div>
+              ))}
+            </div>
+            <div className="watermark-layer watermark-layer-2">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="watermark-row">
+                  {userName} &bull; {userName} &bull; {userName} &bull; {userName}
+                </div>
+              ))}
+            </div>
+            <div className="watermark-layer-center">
+              {userName}
+            </div>
           </div>
-        </div>
+        )}
+
+        {/* Simpler watermark for downloadable content */}
+        {allowDownload && (
+          <div className="viewer-watermark">
+            <div className="viewer-watermark-text">
+              {userName} &bull; {userName} &bull; {userName}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
