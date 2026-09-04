@@ -11,6 +11,7 @@ interface ContentViewerProps {
   externalUrl?: string
   allowDownload?: boolean
   userName: string
+  isTeacher?: boolean
   onClose: () => void
 }
 
@@ -21,6 +22,7 @@ export default function ContentViewer({
   externalUrl,
   allowDownload,
   userName,
+  isTeacher,
   onClose,
 }: ContentViewerProps) {
   const [fileUrl, setFileUrl] = useState<string | null>(null)
@@ -37,7 +39,7 @@ export default function ContentViewer({
 
       if (filePath) {
         const supabase = createClient()
-        const expiryTime = allowDownload ? 3600 : 60
+        const expiryTime = (allowDownload || isTeacher) ? 3600 : 60
         const { data, error } = await supabase.storage
           .from('materials')
           .createSignedUrl(filePath, expiryTime)
@@ -46,7 +48,7 @@ export default function ContentViewer({
           setFileUrl(data.signedUrl)
         }
 
-        if (allowDownload) {
+        if (allowDownload || isTeacher) {
           const { data: dlData } = await supabase.storage
             .from('materials')
             .createSignedUrl(filePath, 3600, { download: true })
@@ -60,42 +62,44 @@ export default function ContentViewer({
     }
 
     getSignedUrl()
-  }, [filePath, type, externalUrl, allowDownload, onClose])
+  }, [filePath, type, externalUrl, allowDownload, isTeacher, onClose])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose()
       }
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 's')) {
-        e.preventDefault()
-      }
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 's' || e.key === 'S')) {
-        e.preventDefault()
-      }
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'i' || e.key === 'I')) {
-        e.preventDefault()
-      }
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'c' || e.key === 'C')) {
-        e.preventDefault()
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key === 'u') {
-        e.preventDefault()
-      }
-      if (e.key === 'PrintScreen') {
-        e.preventDefault()
-        alert('Screenshots are disabled for this material. Your activity is being monitored.')
+      if (!isTeacher) {
+        if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 's')) {
+          e.preventDefault()
+        }
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 's' || e.key === 'S')) {
+          e.preventDefault()
+        }
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'i' || e.key === 'I')) {
+          e.preventDefault()
+        }
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'c' || e.key === 'C')) {
+          e.preventDefault()
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key === 'u') {
+          e.preventDefault()
+        }
+        if (e.key === 'PrintScreen') {
+          e.preventDefault()
+          alert('Screenshots are disabled for this material. Your activity is being monitored.')
+        }
       }
     }
 
     const handleContextMenu = (e: MouseEvent) => {
-      if (!allowDownload) {
+      if (!allowDownload && !isTeacher) {
         e.preventDefault()
       }
     }
 
     const handleBlur = () => {
-      if (!allowDownload) {
+      if (!allowDownload && !isTeacher) {
         document.body.classList.add('viewer-blurred')
       }
     }
@@ -105,7 +109,7 @@ export default function ContentViewer({
     }
 
     const handleVisibilityChange = () => {
-      if (!allowDownload && document.visibilityState === 'hidden') {
+      if (!allowDownload && !isTeacher && document.visibilityState === 'hidden') {
         document.body.classList.add('viewer-blurred')
       } else if (document.visibilityState === 'visible') {
         document.body.classList.remove('viewer-blurred')
@@ -126,7 +130,7 @@ export default function ContentViewer({
       document.removeEventListener('visibilitychange', handleVisibilityChange)
       document.body.classList.remove('viewer-blurred')
     }
-  }, [onClose, allowDownload])
+  }, [onClose, allowDownload, isTeacher])
 
   if (type === 'link') return null
 
@@ -139,7 +143,7 @@ export default function ContentViewer({
       <div className="viewer-header">
         <span className="viewer-title">{title}</span>
         <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
-          {allowDownload && downloadUrl && (
+          {(allowDownload || isTeacher) && downloadUrl && (
             <a
               href={downloadUrl}
               className="btn btn-primary btn-sm"
@@ -155,7 +159,7 @@ export default function ContentViewer({
       </div>
 
       {/* Persistent identity strip — always visible, always in screenshots */}
-      {!allowDownload && (
+      {!allowDownload && !isTeacher && (
         <div className="viewer-identity-strip">
           Viewing as: {userName} &nbsp;|&nbsp; {timestamp} &nbsp;|&nbsp; Protected Content — Screenshots are monitored
         </div>
@@ -175,9 +179,9 @@ export default function ContentViewer({
                   src={`https://docs.google.com/gview?url=${encodeURIComponent(fileUrl)}&embedded=true`}
                   title={title}
                   style={{ width: '100%', height: '100%' }}
-                  sandbox={!allowDownload ? "allow-scripts allow-same-origin" : undefined}
+                  sandbox={!allowDownload && !isTeacher ? "allow-scripts allow-same-origin" : undefined}
                 />
-                {!allowDownload && (
+                {!allowDownload && !isTeacher && (
                   <div className="protected-iframe-overlay" title="Downloading disabled" />
                 )}
               </div>
@@ -198,7 +202,7 @@ export default function ContentViewer({
         )}
 
         {/* Heavy forensic watermark for protected content */}
-        {!allowDownload && (
+        {!allowDownload && !isTeacher && (
           <div className="viewer-watermark">
             <div className="watermark-layer watermark-layer-1">
               {Array.from({ length: 12 }).map((_, i) => (
@@ -229,7 +233,7 @@ export default function ContentViewer({
         )}
 
         {/* Simpler watermark for downloadable content */}
-        {allowDownload && (
+        {allowDownload && !isTeacher && (
           <div className="viewer-watermark">
             <div className="viewer-watermark-text">
               {userName} &bull; {userName} &bull; {userName}
@@ -239,7 +243,7 @@ export default function ContentViewer({
       </div>
 
       {/* Bottom identity strip */}
-      {!allowDownload && (
+      {!allowDownload && !isTeacher && (
         <div className="viewer-identity-strip viewer-identity-strip-bottom">
           {userName} &nbsp;|&nbsp; Download Disabled &nbsp;|&nbsp; All activity is logged
         </div>

@@ -50,6 +50,7 @@ export default function CmsLayout({ children }: { children: React.ReactNode }) {
   const navItems: NavSection[] = [
     { section: 'Overview', items: [
       { href: '/cms', label: 'Dashboard', icon: '📊', exact: true },
+      { href: '/cms/teach', label: 'Teach', icon: '🎓' },
     ]},
     { section: 'Students', items: [
       { href: '/cms/students/pending', label: 'Pending Requests', icon: '⏳', badge: pendingCount > 0 ? pendingCount : undefined },
@@ -140,6 +141,7 @@ export default function CmsLayout({ children }: { children: React.ReactNode }) {
           </button>
           <h1 className="cms-header-title">
             {pathname === '/cms' && 'Dashboard'}
+            {pathname.includes('/teach') && 'Teach'}
             {pathname.includes('/pending') && 'Pending Requests'}
             {pathname.includes('/approved') && 'Approved Students'}
             {pathname.includes('/blocked') && 'Blocked Students'}
